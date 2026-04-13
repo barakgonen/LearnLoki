@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+logs:
+  index-pattern: "fluentd-*"
+  timestamp-field: "@timestamp"
+  application-field: "app_name.keyword"
+  application-source-field: "app_name"
+  message-field: "message"
+  max-range-hours: 24
+  default-range-hours: 1
+  max-applications: 200
+#  search-after-page-size: 1000
+#  lines-per-file: 10000
+  search-after-page-size: 3000
+  lines-per-file: 500
+  temp-dir: "/tmp/logs-api"
+  pit-keep-alive: "2m"
+elasticsearch.host: localhost
+elasticsearch.port: 9200

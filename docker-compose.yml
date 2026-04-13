@@ -1,0 +1,243 @@
+version: "3.9"
+
+services:
+  # =========================
+  # Infrastructure
+  # =========================
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./log-reporter/loki/loki-config.yaml:/etc/loki/local-config.yaml
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O- http://localhost:3100/ready | grep -q ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - loki
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: promtail
+    volumes:
+      - ./log-reporter/promtail/promtail-config.yaml:/etc/promtail/config.yaml
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    command: -config.file=/etc/promtail/config.yaml
+    depends_on:
+      loki:
+        condition: service_healthy
+    networks:
+      - loki
+
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      loki:
+        condition: service_healthy
+    networks:
+      - loki
+
+  # =========================
+  # Base app template
+  # =========================
+  loki-logs-reporter-base: &loki-logs-reporter
+    build:
+      context: .
+      dockerfile: log-reporter/Dockerfile
+    restart: unless-stopped
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+    labels:
+      logging: "promtail"
+      env: "production"
+    depends_on:
+      loki:
+        condition: service_healthy
+    networks:
+      - loki
+
+  # =========================
+  # 20 app instances
+  # =========================
+  loki-logs-reporter-1:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-1
+
+  loki-logs-reporter-2:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-2
+
+  loki-logs-reporter-3:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-3
+
+  loki-logs-reporter-4:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-4
+
+  loki-logs-reporter-5:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-5
+
+  loki-logs-reporter-6:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-6
+
+  loki-logs-reporter-7:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-7
+
+  loki-logs-reporter-8:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-8
+
+  loki-logs-reporter-9:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-9
+
+  loki-logs-reporter-10:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-10
+
+  loki-logs-reporter-11:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-11
+
+  loki-logs-reporter-12:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-12
+
+  loki-logs-reporter-13:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-13
+
+  loki-logs-reporter-14:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-14
+
+  loki-logs-reporter-15:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-15
+
+  loki-logs-reporter-16:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-16
+
+  loki-logs-reporter-17:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-17
+
+  loki-logs-reporter-18:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-18
+
+  loki-logs-reporter-19:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-19
+
+  loki-logs-reporter-20:
+    <<: *loki-logs-reporter
+    environment:
+      - LOKI_URL=http://loki:3100
+      - APP_ENV=production
+      - PORT=8080
+      - APP_NAME=loki-logs-reporter-20
+
+networks:
+  loki:
+    driver: bridge
+
+volumes:
+  loki_data:
+  grafana_data:

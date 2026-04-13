@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELK Log Downloader</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #0b0e14;
+      --surface:  #111520;
+      --surface-2:#161b27;
+      --border:   #1e2535;
+      --green:    #00e676;
+      --green-dim:#00874a;
+      --cyan:     #00e5ff;
+      --amber:    #ffab00;
+      --red:      #ff1744;
+      --text:     #c9d1e0;
+      --muted:    #4a5568;
+      --radius:   4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,.08) 2px,
+        rgba(0,0,0,.08) 4px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    header {
+      width: 100%;
+      max-width: 720px;
+      margin-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: var(--green);
+      box-shadow: 0 0 12px rgba(0,230,118,.3);
+      animation: pulse 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(0,230,118,.3); }
+      50% { box-shadow: 0 0 20px rgba(0,230,118,.6); }
+    }
+
+    h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.15rem;
+      letter-spacing: 0.08em;
+      color: #fff;
+    }
+
+    h1 span { color: var(--green); }
+
+    .subtitle {
+      margin-top: 4px;
+      font-size: .7rem;
+      color: var(--muted);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-bar {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .card-title {
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin-left: 6px;
+    }
+
+    .form-body { padding: 28px 28px 24px; }
+
+    .row {
+      display: grid;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .row-2 { grid-template-columns: 1fr 1fr; }
+    .row-1 { grid-template-columns: 1fr; }
+
+    label {
+      display: block;
+      font-size: .65rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    label span {
+      color: var(--cyan);
+      margin-right: 4px;
+    }
+
+    input, select, button {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    input {
+      width: 100%;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: .82rem;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      appearance: none;
+    }
+
+    input:focus {
+      border-color: var(--green-dim);
+      box-shadow: 0 0 0 3px rgba(0,230,118,.08);
+    }
+
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+      filter: invert(.4);
+      cursor: pointer;
+    }
+
+    ::placeholder { color: var(--muted); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 4px 0 20px;
+    }
+
+    .hint-box {
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+
+    .hint-title {
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .hint-line {
+      font-size: .76rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .hint-line strong {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      font-size: .74rem;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      border-color: var(--green-dim);
+      background: rgba(0,230,118,.06);
+    }
+
+    .preset-btn.active {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(0,230,118,.08);
+    }
+
+    .preset-btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .inline-note {
+      margin-top: 6px;
+      font-size: .68rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .error-inline {
+      color: var(--red);
+      font-size: .7rem;
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: transparent;
+      border: 1px solid var(--green);
+      border-radius: var(--radius);
+      color: var(--green);
+      font-family: 'Space Mono', monospace;
+      font-size: .82rem;
+      letter-spacing: .08em;
+      cursor: pointer;
+      transition: background .2s, box-shadow .2s, color .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(0,230,118,.08);
+      box-shadow: 0 0 18px rgba(0,230,118,.2);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .btn svg { flex-shrink: 0; }
+
+    .log-panel {
+      margin-top: 24px;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: none;
+    }
+
+    .log-panel.visible { display: block; }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .log-header-title {
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .status-badge {
+      font-size: .62rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .badge-info    { background: rgba(0,229,255,.1); color: var(--cyan);  border: 1px solid rgba(0,229,255,.25); }
+    .badge-ok      { background: rgba(0,230,118,.1); color: var(--green); border: 1px solid rgba(0,230,118,.25); }
+    .badge-error   { background: rgba(255,23,68,.1); color: var(--red);   border: 1px solid rgba(255,23,68,.25); }
+    .badge-loading { background: rgba(255,171,0,.1); color: var(--amber); border: 1px solid rgba(255,171,0,.25); }
+
+    .log-entries {
+      padding: 14px;
+      font-size: .75rem;
+      line-height: 1.8;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-entries::-webkit-scrollbar { width: 4px; }
+    .log-entries::-webkit-scrollbar-track { background: transparent; }
+    .log-entries::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-line { display: flex; gap: 10px; }
+    .log-ts   { color: var(--muted); flex-shrink: 0; }
+    .log-msg.green  { color: var(--green); }
+    .log-msg.cyan   { color: var(--cyan); }
+    .log-msg.amber  { color: var(--amber); }
+    .log-msg.red    { color: var(--red); }
+    .log-msg.muted  { color: var(--muted); }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,171,0,.2);
+      border-top-color: var(--amber);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+
+    .spinner.active { display: inline-block; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .app-select {
+      position: relative;
+    }
+
+    .app-trigger {
+      width: 100%;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: .82rem;
+      padding: 10px 12px;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .app-trigger:hover,
+    .app-trigger.open {
+      border-color: var(--green-dim);
+      box-shadow: 0 0 0 3px rgba(0,230,118,.08);
+    }
+
+    .app-trigger-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+      flex: 1;
+    }
+
+    .app-trigger-arrow {
+      color: var(--muted);
+      font-size: .9rem;
+      flex-shrink: 0;
+      transition: transform .2s ease;
+    }
+
+    .app-trigger.open .app-trigger-arrow {
+      transform: rotate(180deg);
+    }
+
+    .app-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 30px rgba(0,0,0,.35);
+      overflow: hidden;
+      z-index: 1000;
+      display: none;
+    }
+
+    .app-dropdown.open {
+      display: block;
+    }
+
+    .app-search-wrap {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      background: #0f131c;
+    }
+
+    .app-search {
+      width: 100%;
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: .78rem;
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    .app-search:focus {
+      border-color: var(--green-dim);
+      box-shadow: 0 0 0 3px rgba(0,230,118,.08);
+    }
+
+    .app-options {
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .app-options::-webkit-scrollbar { width: 6px; }
+    .app-options::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .app-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: background .15s ease;
+    }
+
+    .app-option:hover {
+      background: rgba(0,230,118,.06);
+    }
+
+    .app-option.disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .app-option input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--green);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .app-option-text {
+      font-size: .78rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .app-empty {
+      padding: 16px 12px;
+      font-size: .75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .app-footer {
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f131c;
+      gap: 8px;
+    }
+
+    .app-footer-note {
+      font-size: .68rem;
+      color: var(--muted);
+    }
+
+    .app-footer-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 6px 10px;
+      font-size: .72rem;
+      cursor: pointer;
+    }
+
+    .app-footer-btn:hover {
+      border-color: var(--green-dim);
+      background: rgba(0,230,118,.06);
+    }
+
+    @media (max-width: 580px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .app-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+
+    .app-option:hover {
+      background: rgba(0,230,118,.06);
+    }
+
+    /* REMOVE checkbox completely */
+    .app-option input {
+      display: none;
+    }
+
+    /* LEFT checkmark */
+    .app-checkmark {
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: transparent;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    /* SELECTED state */
+    .app-option.selected .app-checkmark {
+      background: rgba(0,230,118,.12);
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 8px rgba(0,230,118,.3);
+    }
+
+    /* text */
+    .app-option-text {
+      font-size: .8rem;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div>
+      <h1>ELK <span>Log</span> Downloader</h1>
+      <p class="subtitle">Query · Extract · Archive</p>
+    </div>
+  </div>
+</header>
+
+<div class="card">
+  <div class="card-bar">
+    <div class="dot dot-r"></div>
+    <div class="dot dot-y"></div>
+    <div class="dot dot-g"></div>
+    <span class="card-title">Query Configuration</span>
+  </div>
+
+  <div class="form-body">
+    <div class="hint-box">
+      <div class="hint-title">Available Log Window</div>
+      <div class="hint-line" id="availabilityText">Loading available range…</div>
+      <div class="hint-line" id="maxRangeText" style="margin-top: 4px;"></div>
+    </div>
+
+    <div class="row row-1">
+      <div>
+        <label><span>//</span> Quick Range</label>
+        <div class="presets" id="presetContainer">
+          <button type="button" class="preset-btn" data-hours="0.25">Last 15m</button>
+          <button type="button" class="preset-btn" data-hours="1">Last 1h</button>
+          <button type="button" class="preset-btn" data-hours="6">Last 6h</button>
+          <button type="button" class="preset-btn" data-hours="24">Last 24h</button>
+          <button type="button" class="preset-btn" data-custom="true">Custom</button>
+        </div>
+        <div class="inline-note">Presets are automatically capped by available logs and server limits.</div>
+      </div>
+    </div>
+
+    <div class="row row-2">
+      <div>
+        <label><span>//</span> From</label>
+        <input id="from" type="datetime-local" />
+      </div>
+      <div>
+        <label><span>//</span> To</label>
+        <input id="to" type="datetime-local" />
+      </div>
+    </div>
+
+    <div class="row row-1">
+      <div>
+        <label><span>//</span> Applications</label>
+        <div class="app-select" id="appSelect">
+          <button type="button" class="app-trigger" id="appTrigger" aria-expanded="false">
+            <span class="app-trigger-text" id="appTriggerText">Loading applications…</span>
+            <span class="app-trigger-arrow">▾</span>
+          </button>
+
+          <div class="app-dropdown" id="appDropdown">
+            <div class="app-search-wrap">
+              <input id="appSearch" class="app-search" type="text" placeholder="Search applications..." />
+            </div>
+
+            <div class="app-options" id="appOptions"></div>
+
+            <div class="app-footer">
+              <span class="app-footer-note">ALL is exclusive.</span>
+              <button type="button" class="app-footer-btn" id="appClearBtn">Reset to ALL</button>
+            </div>
+          </div>
+        </div>
+        <div class="inline-note">Choose one or more applications. Selecting ALL clears specific selections.</div>
+      </div>
+    </div>
+
+    <div class="row row-1">
+      <div>
+        <label><span>//</span> Filter (optional — Lucene query string)</label>
+        <input id="filter" type="text" placeholder='level:ERROR AND service:"auth-service"' />
+      </div>
+    </div>
+
+    <div class="error-inline" id="formError"></div>
+
+    <hr class="divider" />
+
+    <button class="btn" id="downloadBtn" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span id="btnLabel">Download Logs as ZIP</span>
+      <div class="spinner" id="spinner"></div>
+    </button>
+
+    <div class="log-panel" id="logPanel">
+      <div class="log-header">
+        <span class="log-header-title">System Log</span>
+        <span class="status-badge badge-info" id="statusBadge">IDLE</span>
+      </div>
+      <div class="log-entries" id="logEntries"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const METADATA_URL = '/api/logs/metadata';
+  const DOWNLOAD_URL = '/api/logs/download';
+  const STORAGE_KEY = 'logs-api-form-v4';
+
+  const state = {
+    metadata: null,
+    isLoadingMetadata: false,
+    isDownloading: false,
+    selectedPreset: 'custom',
+    applications: [],
+    selectedApplications: ['ALL'],
+    applicationSearch: ''
+  };
+
+  const els = {
+    from: document.getElementById('from'),
+    to: document.getElementById('to'),
+    filter: document.getElementById('filter'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    btnLabel: document.getElementById('btnLabel'),
+    spinner: document.getElementById('spinner'),
+    statusBadge: document.getElementById('statusBadge'),
+    logPanel: document.getElementById('logPanel'),
+    logEntries: document.getElementById('logEntries'),
+    formError: document.getElementById('formError'),
+    availabilityText: document.getElementById('availabilityText'),
+    maxRangeText: document.getElementById('maxRangeText'),
+    presetContainer: document.getElementById('presetContainer'),
+    appSelect: document.getElementById('appSelect'),
+    appTrigger: document.getElementById('appTrigger'),
+    appTriggerText: document.getElementById('appTriggerText'),
+    appDropdown: document.getElementById('appDropdown'),
+    appOptions: document.getElementById('appOptions'),
+    appSearch: document.getElementById('appSearch'),
+    appClearBtn: document.getElementById('appClearBtn')
+  };
+
+  function ts() {
+    return new Date().toTimeString().slice(0, 8);
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  function log(msg, cls = 'muted', clear = false) {
+    els.logPanel.classList.add('visible');
+    if (clear) {
+      els.logEntries.innerHTML = '';
+    }
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-ts">[${ts()}]</span><span class="log-msg ${cls}">${escapeHtml(msg)}</span>`;
+    els.logEntries.appendChild(line);
+    els.logEntries.scrollTop = els.logEntries.scrollHeight;
+  }
+
+  function setBadge(text, cls) {
+    els.statusBadge.textContent = text;
+    els.statusBadge.className = `status-badge ${cls}`;
+  }
+
+  function setDownloadState(isLoading, labelText) {
+    state.isDownloading = isLoading;
+    els.downloadBtn.disabled = isLoading || state.isLoadingMetadata || !state.metadata;
+    els.spinner.classList.toggle('active', isLoading);
+    els.btnLabel.textContent = labelText;
+  }
+
+  function setMetadataLoading(isLoading) {
+    state.isLoadingMetadata = isLoading;
+    els.downloadBtn.disabled = isLoading || state.isDownloading || !state.metadata;
+  }
+
+  function pad(num) {
+    return String(num).padStart(2, '0');
+  }
+
+  function toLocalInputValue(date) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function localInputToDate(value) {
+    return new Date(value);
+  }
+
+  function formatDateTime(iso) {
+    return new Date(iso).toLocaleString();
+  }
+
+  function clampDate(date, minDate, maxDate) {
+    if (date < minDate) return new Date(minDate);
+    if (date > maxDate) return new Date(maxDate);
+    return date;
+  }
+
+  function getMaxRangeMs() {
+    return (state.metadata?.maxRangeHours || 24) * 60 * 60 * 1000;
+  }
+
+  function getSelectedApplications() {
+    return [...state.selectedApplications];
+  }
+
+  function readForm() {
+    return {
+      from: els.from.value,
+      to: els.to.value,
+      applications: getSelectedApplications(),
+      filter: els.filter.value.trim()
+    };
+  }
+
+  function saveForm() {
+    const form = readForm();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
+  }
+
+  function loadSavedForm() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  function clearFormError() {
+    els.formError.textContent = '';
+  }
+
+  function setFormError(message) {
+    els.formError.textContent = message;
+  }
+
+  function normalizeApplications(values) {
+    const allowed = new Set(['ALL', ...state.applications]);
+    let apps = Array.isArray(values) ? values.filter(v => allowed.has(v)) : [];
+
+    if (apps.length === 0) {
+      return ['ALL'];
+    }
+
+    const hasAll = apps.includes('ALL');
+    const specifics = apps.filter(v => v !== 'ALL');
+
+    if (hasAll && specifics.length > 0) {
+      return specifics;
+    }
+
+    return apps;
+  }
+
+  function setSelectedApplications(values) {
+    state.selectedApplications = normalizeApplications(values);
+    renderApplicationOptions();
+    saveForm();
+  }
+
+  function getFilteredApplications() {
+    const query = state.applicationSearch.trim().toLowerCase();
+    const all = ['ALL', ...state.applications];
+    if (!query) return all;
+    return all.filter(app => app.toLowerCase().includes(query));
+  }
+
+  function getApplicationTriggerText() {
+    const selected = state.selectedApplications;
+
+    if (selected.length === 0 || (selected.length === 1 && selected[0] === 'ALL')) {
+      return 'ALL applications';
+    }
+
+    if (selected.length === 1) {
+      return selected[0];
+    }
+
+    if (selected.length === 2) {
+      return `${selected[0]}, ${selected[1]}`;
+    }
+
+    return `${selected.length} applications selected`;
+  }
+
+  function renderApplicationOptions() {
+    els.appTriggerText.textContent = getApplicationTriggerText();
+
+    const filtered = getFilteredApplications();
+
+    if (filtered.length === 0) {
+      els.appOptions.innerHTML = `<div class="app-empty">No applications match your search.</div>`;
+      return;
+    }
+
+    els.appOptions.innerHTML = filtered.map(app => {
+      const selected = state.selectedApplications.includes(app);
+
+      return `
+        <div class="app-option ${selected ? 'selected' : ''}" data-app="${escapeHtml(app)}">
+          <div class="app-checkmark">✓</div>
+          <span class="app-option-text">${escapeHtml(app)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openAppDropdown() {
+    els.appDropdown.classList.add('open');
+    els.appTrigger.classList.add('open');
+    els.appTrigger.setAttribute('aria-expanded', 'true');
+    setTimeout(() => els.appSearch.focus(), 0);
+  }
+
+  function closeAppDropdown() {
+    els.appDropdown.classList.remove('open');
+    els.appTrigger.classList.remove('open');
+    els.appTrigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleAppDropdown() {
+    if (els.appDropdown.classList.contains('open')) {
+      closeAppDropdown();
+    } else {
+      openAppDropdown();
+    }
+  }
+
+  function handleApplicationToggle(app) {
+    let current = [...state.selectedApplications];
+
+    if (app === 'ALL') {
+      setSelectedApplications(['ALL']);
+      els.appSearch.focus();
+      return;
+    }
+
+    current = current.filter(value => value !== 'ALL');
+
+    if (current.includes(app)) {
+      current = current.filter(value => value !== app);
+    } else {
+      current.push(app);
+    }
+
+    if (current.length === 0) {
+      current = ['ALL'];
+    }
+
+    setSelectedApplications(current);
+    els.appSearch.focus();
+  }
+
+  function validateForm(form) {
+    if (!state.metadata) {
+      return 'Log metadata is not loaded yet.';
+    }
+
+    if (!form.from || !form.to) {
+      return 'Both "From" and "To" are required.';
+    }
+
+    const fromDate = localInputToDate(form.from);
+    const toDate = localInputToDate(form.to);
+
+    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+      return 'One of the selected dates is invalid.';
+    }
+
+    if (fromDate >= toDate) {
+      return '"From" must be earlier than "To".';
+    }
+
+    const minDate = new Date(state.metadata.oldestTimestamp);
+    const maxDate = new Date(state.metadata.newestTimestamp);
+
+    if (fromDate < minDate) {
+      return '"From" is older than the earliest available log.';
+    }
+
+    if (toDate > maxDate) {
+      return '"To" is newer than the latest available log.';
+    }
+
+    if ((toDate - fromDate) > getMaxRangeMs()) {
+      return `Selected time range exceeds the server limit of ${state.metadata.maxRangeHours} hour(s).`;
+    }
+
+    const selectedApps = form.applications || [];
+    const allowedApps = new Set(['ALL', ...(state.metadata.applications || [])]);
+
+    if (selectedApps.length === 0) {
+      return 'Select at least one application option.';
+    }
+
+    if (selectedApps.some(app => !allowedApps.has(app))) {
+      return 'One of the selected applications is invalid.';
+    }
+
+    if (selectedApps.includes('ALL') && selectedApps.length > 1) {
+      return 'ALL cannot be combined with specific applications.';
+    }
+
+    return null;
+  }
+
+  function applyGlobalBounds() {
+    if (!state.metadata) return;
+
+    const minValue = toLocalInputValue(new Date(state.metadata.oldestTimestamp));
+    const maxValue = toLocalInputValue(new Date(state.metadata.newestTimestamp));
+
+    els.from.min = minValue;
+    els.from.max = maxValue;
+    els.to.min = minValue;
+    els.to.max = maxValue;
+  }
+
+  function applyDynamicBounds(changedField) {
+    if (!state.metadata) return;
+
+    const globalMin = new Date(state.metadata.oldestTimestamp);
+    const globalMax = new Date(state.metadata.newestTimestamp);
+    const maxRangeMs = getMaxRangeMs();
+
+    let fromDate = localInputToDate(els.from.value);
+    let toDate = localInputToDate(els.to.value);
+
+    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+      return;
+    }
+
+    fromDate = clampDate(fromDate, globalMin, globalMax);
+    toDate = clampDate(toDate, globalMin, globalMax);
+
+    if (changedField === 'from') {
+      const maxAllowedTo = new Date(Math.min(globalMax.getTime(), fromDate.getTime() + maxRangeMs));
+      if (toDate > maxAllowedTo) {
+        toDate = maxAllowedTo;
+      }
+      if (toDate <= fromDate) {
+        toDate = new Date(Math.min(globalMax.getTime(), fromDate.getTime() + 60 * 1000));
+      }
+    }
+
+    if (changedField === 'to') {
+      if (toDate > globalMax) {
+        toDate = new Date(globalMax);
+      }
+      const minAllowedFrom = new Date(Math.max(globalMin.getTime(), toDate.getTime() - maxRangeMs));
+      if (fromDate < minAllowedFrom) {
+        fromDate = minAllowedFrom;
+      }
+      if (fromDate >= toDate) {
+        fromDate = new Date(Math.max(globalMin.getTime(), toDate.getTime() - 60 * 1000));
+      }
+    }
+
+    const toMinDate = new Date(Math.max(globalMin.getTime(), fromDate.getTime() + 60 * 1000));
+    const toMaxDate = new Date(Math.min(globalMax.getTime(), fromDate.getTime() + maxRangeMs));
+    const fromMinDate = new Date(globalMin.getTime());
+    const fromMaxDate = new Date(Math.min(globalMax.getTime(), toDate.getTime() - 60 * 1000));
+
+    els.from.min = toLocalInputValue(fromMinDate);
+    els.from.max = toLocalInputValue(fromMaxDate);
+    els.to.min = toLocalInputValue(toMinDate);
+    els.to.max = toLocalInputValue(toMaxDate);
+
+    fromDate = clampDate(fromDate, fromMinDate, fromMaxDate);
+    toDate = clampDate(toDate, toMinDate, toMaxDate);
+
+    els.from.value = toLocalInputValue(fromDate);
+    els.to.value = toLocalInputValue(toDate);
+
+    saveForm();
+  }
+
+  function markActivePreset(name) {
+    state.selectedPreset = name;
+    const buttons = els.presetContainer.querySelectorAll('.preset-btn');
+    buttons.forEach(btn => {
+      const isCustom = btn.dataset.custom === 'true';
+      const presetName = isCustom ? 'custom' : `hours-${btn.dataset.hours}`;
+      btn.classList.toggle('active', presetName === name);
+    });
+  }
+
+  function applyPreset(hours) {
+    if (!state.metadata) return;
+
+    const newest = new Date(state.metadata.newestTimestamp);
+    const oldest = new Date(state.metadata.oldestTimestamp);
+    const maxHours = state.metadata.maxRangeHours;
+    const effectiveHours = Math.min(hours, maxHours);
+
+    const toDate = new Date(newest);
+    let fromDate = new Date(toDate.getTime() - effectiveHours * 60 * 60 * 1000);
+
+    if (fromDate < oldest) {
+      fromDate = new Date(oldest);
+    }
+
+    els.from.value = toLocalInputValue(fromDate);
+    els.to.value = toLocalInputValue(toDate);
+
+    applyDynamicBounds('to');
+    markActivePreset(`hours-${hours}`);
+  }
+
+  function applyInitialValues(metadata) {
+    const saved = loadSavedForm();
+
+    state.applications = Array.isArray(metadata.applications) ? [...metadata.applications] : [];
+
+    if (saved?.filter) {
+      els.filter.value = saved.filter;
+    }
+
+    setSelectedApplications(
+      Array.isArray(saved?.applications) && saved.applications.length > 0
+        ? saved.applications
+        : ['ALL']
+    );
+
+    let fromDate = saved?.from ? new Date(saved.from) : new Date(metadata.defaultFrom);
+    let toDate = saved?.to ? new Date(saved.to) : new Date(metadata.newestTimestamp);
+
+    const oldest = new Date(metadata.oldestTimestamp);
+    const newest = new Date(metadata.newestTimestamp);
+
+    if (Number.isNaN(fromDate.getTime())) {
+      fromDate = new Date(metadata.defaultFrom);
+    }
+
+    if (Number.isNaN(toDate.getTime())) {
+      toDate = new Date(metadata.newestTimestamp);
+    }
+
+    fromDate = clampDate(fromDate, oldest, newest);
+    toDate = clampDate(toDate, oldest, newest);
+
+    if (fromDate >= toDate) {
+      fromDate = new Date(metadata.defaultFrom);
+      toDate = new Date(metadata.newestTimestamp);
+    }
+
+    els.from.value = toLocalInputValue(fromDate);
+    els.to.value = toLocalInputValue(toDate);
+
+    applyGlobalBounds();
+    applyDynamicBounds('to');
+    markActivePreset('custom');
+    renderApplicationOptions();
+    saveForm();
+  }
+
+  function renderMetadata(metadata) {
+    els.availabilityText.innerHTML =
+      `Logs available from <strong>${escapeHtml(formatDateTime(metadata.oldestTimestamp))}</strong> to <strong>${escapeHtml(formatDateTime(metadata.newestTimestamp))}</strong>.`;
+
+    els.maxRangeText.innerHTML =
+      `Maximum downloadable range per request: <strong>${escapeHtml(String(metadata.maxRangeHours))} hour(s)</strong>. Applications discovered: <strong>${escapeHtml(String((metadata.applications || []).length))}</strong>.`;
+  }
+
+  async function loadMetadata() {
+    setMetadataLoading(true);
+    setBadge('LOADING', 'badge-loading');
+    log('Loading log metadata from backend…', 'amber', true);
+    clearFormError();
+
+    try {
+      const res = await fetch(METADATA_URL, { method: 'GET' });
+
+      if (!res.ok) {
+        throw new Error(`Metadata request failed with HTTP ${res.status}`);
+      }
+
+      const metadata = await res.json();
+
+      if (!metadata.oldestTimestamp || !metadata.newestTimestamp || !metadata.defaultFrom || !metadata.defaultTo) {
+        throw new Error('Metadata response is missing required fields.');
+      }
+
+      if (!metadata.maxRangeHours || metadata.maxRangeHours <= 0) {
+        throw new Error('Metadata response contains invalid maxRangeHours.');
+      }
+
+      if (!Array.isArray(metadata.applications)) {
+        metadata.applications = [];
+      }
+
+      state.metadata = metadata;
+      renderMetadata(metadata);
+      applyInitialValues(metadata);
+
+      setBadge('READY', 'badge-ok');
+      log('Metadata loaded successfully.', 'green');
+      log(`Available logs: ${formatDateTime(metadata.oldestTimestamp)} → ${formatDateTime(metadata.newestTimestamp)}`, 'cyan');
+      log(`Max allowed range: ${metadata.maxRangeHours} hour(s)`, 'cyan');
+      log(`Applications loaded: ${metadata.applications.length}`, 'cyan');
+    } catch (err) {
+      state.metadata = null;
+      setBadge('ERROR', 'badge-error');
+      els.availabilityText.textContent = 'Failed to load available range.';
+      els.maxRangeText.textContent = 'Please check backend connectivity.';
+      log(`Failed to load metadata: ${err.message}`, 'red');
+      setFormError('Could not load log availability from server.');
+    } finally {
+      setMetadataLoading(false);
+      setDownloadState(false, 'Download Logs as ZIP');
+    }
+  }
+
+  async function downloadLogs() {
+    clearFormError();
+
+    const form = readForm();
+    const validationError = validateForm(form);
+
+    if (validationError) {
+      setBadge('INVALID', 'badge-error');
+      setFormError(validationError);
+      log(validationError, 'red', true);
+      return;
+    }
+
+    saveForm();
+    setDownloadState(true, 'Downloading…');
+    setBadge('LOADING', 'badge-loading');
+    log('Preparing download request…', 'amber', true);
+
+    const fromISO = localInputToDate(form.from).toISOString();
+    const toISO = localInputToDate(form.to).toISOString();
+
+    log(`From   : ${fromISO}`, 'cyan');
+    log(`To     : ${toISO}`, 'cyan');
+    log(`Apps   : ${form.applications.join(', ')}`, 'cyan');
+    log(`Filter : ${form.filter || '<none>'}`, form.filter ? 'cyan' : 'muted');
+
+    try {
+      const body = {
+        from: fromISO,
+        to: toISO,
+        applications: form.applications,
+        filter: form.filter || null
+      };
+
+      const res = await fetch(DOWNLOAD_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status} — ${text}`);
+      }
+
+      const contentType = res.headers.get('Content-Type') || '';
+      if (!contentType.includes('application/zip') && !contentType.includes('application/octet-stream')) {
+        log(`Warning: unexpected Content-Type: ${contentType}`, 'amber');
+      }
+
+      let filename = 'logs.zip';
+      const contentDisposition = res.headers.get('Content-Disposition') || '';
+      const match = contentDisposition.match(/filename="?([^";\n]+)"?/i);
+      if (match) {
+        filename = match[1];
+      }
+
+      const blob = await res.blob();
+
+      if (!blob || blob.size === 0) {
+        throw new Error('Received empty file from server.');
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+
+      log(`Downloaded: ${filename} (${(blob.size / 1024).toFixed(1)} KB)`, 'green');
+      setBadge('SUCCESS', 'badge-ok');
+    } catch (err) {
+      setBadge('ERROR', 'badge-error');
+      setFormError(err.message);
+      log(`Download failed: ${err.message}`, 'red');
+    } finally {
+      setDownloadState(false, 'Download Logs as ZIP');
+    }
+  }
+
+  function onPresetClick(event) {
+    const button = event.target.closest('.preset-btn');
+    if (!button || !state.metadata) return;
+
+    clearFormError();
+
+    if (button.dataset.custom === 'true') {
+      markActivePreset('custom');
+      return;
+    }
+
+    const hours = Number(button.dataset.hours);
+    if (!Number.isFinite(hours) || hours <= 0) return;
+
+    applyPreset(hours);
+  }
+
+  function onManualDateChange(fieldName) {
+    markActivePreset('custom');
+    clearFormError();
+    applyDynamicBounds(fieldName);
+
+    const error = validateForm(readForm());
+    if (error) {
+      setFormError(error);
+      setBadge('INVALID', 'badge-error');
+    } else {
+      setBadge('READY', 'badge-ok');
+    }
+  }
+
+  function bindEvents() {
+    els.downloadBtn.addEventListener('click', downloadLogs);
+
+    els.from.addEventListener('change', () => onManualDateChange('from'));
+    els.to.addEventListener('change', () => onManualDateChange('to'));
+
+    els.filter.addEventListener('change', saveForm);
+    els.presetContainer.addEventListener('click', onPresetClick);
+
+    els.appTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleAppDropdown();
+    });
+
+    els.appDropdown.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    els.appSearch.addEventListener('input', (e) => {
+      state.applicationSearch = e.target.value || '';
+      renderApplicationOptions();
+    });
+
+    els.appOptions.addEventListener('click', (e) => {
+      const option = e.target.closest('.app-option');
+      if (!option) return;
+
+      e.stopPropagation();
+
+      const app = option.dataset.app;
+      handleApplicationToggle(app);
+      clearFormError();
+
+      const error = validateForm(readForm());
+      if (error) {
+        setFormError(error);
+        setBadge('INVALID', 'badge-error');
+      } else {
+        setBadge('READY', 'badge-ok');
+      }
+    });
+
+    els.appClearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.applicationSearch = '';
+      els.appSearch.value = '';
+      setSelectedApplications(['ALL']);
+      clearFormError();
+      els.appSearch.focus();
+
+      const error = validateForm(readForm());
+      if (error) {
+        setFormError(error);
+        setBadge('INVALID', 'badge-error');
+      } else {
+        setBadge('READY', 'badge-ok');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!els.appSelect.contains(e.target)) {
+        closeAppDropdown();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAppDropdown();
+      }
+    });
+  }
+
+  bindEvents();
+  loadMetadata();
+</script>
+
+</body>
+</html>
